@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { GoogleIcon } from "@/components/auth/GoogleIcon";
 
 const inputClass =
   "min-h-12 w-full rounded-full border border-forest/10 bg-pearl/92 px-5 outline-none transition focus:border-gold";
@@ -20,6 +21,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState(
     searchParams.get("error") === "google" ? "Google sign-in failed. Please try again." : ""
   );
@@ -44,6 +46,17 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const onGoogleSignIn = async () => {
+    setError("");
+    setGoogleSubmitting(true);
+    try {
+      await loginWithGoogle();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Google sign-in could not be started.");
+      setGoogleSubmitting(false);
     }
   };
 
@@ -101,10 +114,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
         <button
           type="button"
-          onClick={loginWithGoogle}
-          className="min-h-12 rounded-full border border-forest/15 bg-pearl px-6 text-forest transition hover:border-gold"
+          onClick={onGoogleSignIn}
+          disabled={googleSubmitting}
+          className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full border border-forest/15 bg-pearl px-6 font-medium text-forest transition hover:border-gold disabled:opacity-60"
         >
-          Continue with Google
+          <GoogleIcon />
+          {googleSubmitting ? "Connecting..." : "Sign in with Google"}
         </button>
 
         <p className="text-center text-sm text-moss">
