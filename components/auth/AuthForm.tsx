@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { GoogleIcon } from "@/components/auth/GoogleIcon";
+import { getSafeNextPath } from "@/lib/auth-redirect";
 
 const inputClass =
   "min-h-12 w-full rounded-full border border-forest/10 bg-pearl/92 px-5 outline-none transition focus:border-gold";
@@ -15,7 +16,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const { user, loading, login, signup, loginWithGoogle } = useAuth();
 
   const rawNext = searchParams.get("next") ?? "/";
-  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
+  const next = getSafeNextPath(rawNext);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -53,7 +54,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     setError("");
     setGoogleSubmitting(true);
     try {
-      await loginWithGoogle();
+      await loginWithGoogle(next);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Google sign-in could not be started.");
       setGoogleSubmitting(false);
