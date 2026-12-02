@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { account } from "@/lib/appwrite";
 import { useAuth } from "@/context/AuthContext";
 import { GoogleIcon } from "@/components/auth/GoogleIcon";
+import { getOAuthReturnPath } from "@/lib/auth-redirect";
 
 type AppUser = Models.User<Models.Preferences>;
 
@@ -17,9 +18,12 @@ export function GoogleOAuthAuthPage() {
   const [checking, setChecking] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [returnTo, setReturnTo] = useState("/");
 
   useEffect(() => {
     let active = true;
+    const requestedReturn = new URL(window.location.href).searchParams.get("next");
+    setReturnTo(getOAuthReturnPath(requestedReturn));
 
     const checkSession = async () => {
       try {
@@ -45,7 +49,7 @@ export function GoogleOAuthAuthPage() {
     setError("");
     setSubmitting(true);
     try {
-      await loginWithGoogle();
+      await loginWithGoogle(returnTo);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Google sign-in could not be started.");
       setSubmitting(false);
@@ -86,6 +90,7 @@ export function GoogleOAuthAuthPage() {
 export function GoogleOAuthSuccessPage() {
   const started = useRef(false);
   const [error, setError] = useState("");
+  const [returnTo, setReturnTo] = useState("/");
 
   useEffect(() => {
     if (started.current) return;
@@ -96,10 +101,12 @@ export function GoogleOAuthSuccessPage() {
         const url = new URL(window.location.href);
         const secret = url.searchParams.get("secret");
         const userId = url.searchParams.get("userId");
+        const next = getOAuthReturnPath(url.searchParams.get("next"));
+        setReturnTo(next);
         if (!secret || !userId) throw new Error("Missing OAuth credentials.");
 
         await account.createSession({ userId, secret });
-        window.location.assign("/dashboard");
+        window.location.assign(next);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Google sign-in could not be completed.");
       }
@@ -115,7 +122,7 @@ export function GoogleOAuthSuccessPage() {
           <>
             <h1 className="font-serif text-3xl text-forest">Sign-in couldn&apos;t be completed</h1>
             <p className="mt-4 text-sm text-rose" role="alert">{error}</p>
-            <Link href="/auth" className="mt-7 inline-flex min-h-11 items-center rounded-full bg-forest px-6 text-sm font-medium text-pearl">
+            <Link href={`/auth?next=${encodeURIComponent(returnTo)}`} className="mt-7 inline-flex min-h-11 items-center rounded-full bg-forest px-6 text-sm font-medium text-pearl">
               Back to sign in
             </Link>
           </>
@@ -128,6 +135,13 @@ export function GoogleOAuthSuccessPage() {
 }
 
 export function GoogleOAuthFailurePage() {
+  const [returnTo, setReturnTo] = useState("/");
+
+  useEffect(() => {
+    const next = new URL(window.location.href).searchParams.get("next");
+    setReturnTo(getOAuthReturnPath(next));
+  }, []);
+
   return (
     <main className="flex min-h-[60vh] items-center justify-center px-6 py-20">
       <section className={panelClass}>
@@ -135,7 +149,7 @@ export function GoogleOAuthFailurePage() {
         <p className="mt-4 text-sm leading-6 text-forest/65">
           We couldn&apos;t complete your sign-in. Please try again.
         </p>
-        <Link href="/auth" className="mt-7 inline-flex min-h-11 items-center rounded-full bg-forest px-6 text-sm font-medium text-pearl transition hover:bg-[#421d29]">
+        <Link href={`/auth?next=${encodeURIComponent(returnTo)}`} className="mt-7 inline-flex min-h-11 items-center rounded-full bg-forest px-6 text-sm font-medium text-pearl transition hover:bg-[#421d29]">
           Back to sign in
         </Link>
       </section>

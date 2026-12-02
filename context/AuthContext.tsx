@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { ID, OAuthProvider, type Models } from "appwrite";
 import { account } from "@/lib/appwrite";
 import { hasAdminLabel } from "@/lib/admin-auth";
+import { getOAuthReturnPath } from "@/lib/auth-redirect";
 
 type AppUser = Models.User<Models.Preferences>;
 
@@ -13,7 +14,7 @@ interface AuthContextValue {
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
+  loginWithGoogle: (returnTo?: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -57,14 +58,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [login]
   );
 
-  const loginWithGoogle = useCallback(async () => {
-    const success = `${window.location.origin}/auth/success`;
-    const failure = `${window.location.origin}/auth/failure`;
+  const loginWithGoogle = useCallback(async (returnTo = "/") => {
+    const success = new URL("/auth/success", window.location.origin);
+    const failure = new URL("/auth/failure", window.location.origin);
+    const next = getOAuthReturnPath(returnTo);
+    success.searchParams.set("next", next);
+    failure.searchParams.set("next", next);
 
     await account.createOAuth2Token({
       provider: OAuthProvider.Google,
-      success,
-      failure
+      success: success.toString(),
+      failure: failure.toString()
     });
   }, []);
 
