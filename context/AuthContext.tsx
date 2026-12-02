@@ -13,7 +13,7 @@ interface AuthContextValue {
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
-  loginWithGoogle: () => void;
+  loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -57,12 +57,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [login]
   );
 
-  const loginWithGoogle = useCallback(() => {
-    account.createOAuth2Session(
-      OAuthProvider.Google,
-      `${window.location.origin}/`,
-      `${window.location.origin}/login?error=google`
-    );
+  const loginWithGoogle = useCallback(async () => {
+    const success = `${window.location.origin}/auth/success`;
+    const failure = `${window.location.origin}/auth/failure`;
+
+    await account.createOAuth2Token({
+      provider: OAuthProvider.Google,
+      success,
+      failure
+    });
   }, []);
 
   const logout = useCallback(async () => {
